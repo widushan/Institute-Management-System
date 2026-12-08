@@ -189,15 +189,6 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
             ? 'purple'
             : 'amber';
 
-    const workspaceSubtitle =
-        user.role === 'super_admin'
-            ? 'Platform Control Center'
-            : user.role === 'teacher'
-            ? 'Teacher Portal'
-            : user.role === 'student'
-            ? 'Student Portal'
-            : 'Institute Workspace';
-
     const handleLogout = async () => {
         await logout();
         navigate('/login');
@@ -206,24 +197,12 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
     const SidebarContent = (
         <div className="flex flex-col h-full bg-dark-forest text-white">
             {/* Brand Header */}
-            <div className="px-5 py-5 border-b border-white/10 flex items-center justify-between">
-                <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-xl bg-brand-500/20 border border-brand-400/30 flex items-center justify-center shrink-0 overflow-hidden">
-                        {!isSuperAdmin && user.institute?.logo_url ? (
-                            <img src={user.institute.logo_url} alt={user.institute.name} className="w-full h-full object-cover" />
-                        ) : (
-                            <span className="font-serif font-bold text-brand-300 text-lg">I</span>
-                        )}
-                    </div>
-                    <div className="min-w-0">
-                        <div className="font-serif font-bold text-base tracking-tight text-white truncate">
-                            {isSuperAdmin ? 'Instivra' : user.institute?.name || 'Instivra'}
-                        </div>
-                        <div className="text-[11px] text-brand-300/80 font-medium truncate">
-                            {workspaceSubtitle}
-                        </div>
-                    </div>
-                </div>
+            <div className="px-5 h-16 border-b border-white/10 flex items-center justify-between shrink-0">
+                <img
+                    src="/images/footer-logo.png"
+                    alt="Instivra — Smart Institute Management"
+                    className="h-[74px] -ml-2 w-auto object-contain"
+                />
                 <button
                     onClick={() => setMobileOpen(false)}
                     className="lg:hidden p-1.5 rounded-lg text-white/60 hover:text-white hover:bg-white/10"
@@ -311,6 +290,19 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
                             <Menu className="w-5 h-5" />
                         </button>
                         <div className="flex items-center gap-2.5 min-w-0">
+                            {!isSuperAdmin && (
+                                user.institute?.logo_url ? (
+                                    <img
+                                        src={user.institute.logo_url}
+                                        alt={user.institute.name}
+                                        className="w-9 h-9 rounded-xl object-contain bg-white border border-slate-200/90 p-0.5 shadow-xs shrink-0"
+                                    />
+                                ) : (
+                                    <div className="w-9 h-9 rounded-xl bg-brand-50 text-brand-600 border border-brand-100 flex items-center justify-center shrink-0">
+                                        <Building2 className="w-4 h-4" />
+                                    </div>
+                                )
+                            )}
                             <span className="text-sm font-bold text-dark-forest truncate">
                                 {isSuperAdmin ? 'Instivra Super Admin Portal' : user.institute?.name}
                             </span>
