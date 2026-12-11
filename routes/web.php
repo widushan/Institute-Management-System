@@ -10,5 +10,5 @@ use Illuminate\Support\Facades\Route;
 | React + TypeScript application served via Vite.
 */
 Route::view('/{any?}', 'app')
-    ->where('any', '^(?!filament|api|up|storage|livewire).*$')
+    ->where('any', '^(?!(?:filament|api|up|storage|livewire)(?:/|$)).*$')
     ->name('spa');

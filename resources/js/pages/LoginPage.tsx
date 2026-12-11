@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
     Lock,
     Mail,
@@ -25,6 +25,7 @@ const FEATURES = [
 export const LoginPage: React.FC = () => {
     const { login } = useAuth();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [submitting, setSubmitting] = useState(false);
@@ -36,8 +37,15 @@ export const LoginPage: React.FC = () => {
         setSubmitting(true);
         try {
             const user = await login(email, password);
+            const redirectParam = searchParams.get('redirect');
+            const isSafeInternalRedirect =
+                redirectParam !== null &&
+                redirectParam.startsWith('/') &&
+                !redirectParam.startsWith('//') &&
+                !redirectParam.startsWith('/login');
+
             if (user.role === 'super_admin') {
-                navigate('/super-admin/dashboard', { replace: true });
+                navigate(isSafeInternalRedirect ? redirectParam : '/super-admin/dashboard', { replace: true });
             } else if (user.role === 'admin' || user.role === 'admin_assistant') {
                 navigate('/admin/dashboard', { replace: true });
             } else if (user.role === 'teacher') {

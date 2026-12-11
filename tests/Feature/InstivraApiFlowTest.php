@@ -444,6 +444,30 @@ class InstivraApiFlowTest extends TestCase
             ->assertJsonPath('data.summary.selected_month_income', '3000.00')
             ->assertJsonPath('data.summary.all_time_income', '6000.00');
 
+        // 18b. Verify Super Admin-only API Documentation endpoint access control
+        $this->flushHeaders();
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/v1/super-admin/api-docs')->assertUnauthorized();
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($adminToken)->getJson('/api/v1/super-admin/api-docs')->assertForbidden();
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($assistantToken)->getJson('/api/v1/super-admin/api-docs')->assertForbidden();
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($teacherToken)->getJson('/api/v1/super-admin/api-docs')->assertForbidden();
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($studentToken)->getJson('/api/v1/super-admin/api-docs')->assertForbidden();
+
+        $this->app['auth']->forgetGuards();
+        $apiDocsRes = $this->withToken($superToken)->getJson('/api/v1/super-admin/api-docs');
+        $apiDocsRes->assertOk()
+            ->assertJsonPath('data.meta.title', 'Instivra API Reference')
+            ->assertJsonCount(6, 'data.groups');
+        $this->assertGreaterThanOrEqual(65, $apiDocsRes->json('data.meta.total_endpoints'));
+
         // 19. Super Admin blocks institute -> revokes active user tokens & blocks logins; unblock restores access
         $this->app['auth']->forgetGuards();
         $this->withToken($superToken)

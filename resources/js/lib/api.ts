@@ -31,7 +31,11 @@ api.interceptors.response.use(
         if (error.response?.status === 401 && !error.config?.url?.includes('/auth/login')) {
             clearStoredToken();
             if (window.location.pathname !== '/login') {
-                window.location.href = '/login';
+                const target =
+                    window.location.pathname === '/api-doc'
+                        ? '/login?redirect=%2Fapi-doc'
+                        : '/login';
+                window.location.href = target;
             }
         }
         return Promise.reject(error);

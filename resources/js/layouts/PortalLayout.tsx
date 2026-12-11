@@ -17,6 +17,7 @@ import {
     Receipt,
     IdCard,
     FileBarChart2,
+    Code2,
     LogOut,
     Menu,
     X,
@@ -67,6 +68,12 @@ const superAdminSections: NavSection[] = [
         items: [
             { label: 'Global Directory', to: '/super-admin/oversight', icon: <Globe className="w-4 h-4" /> },
             { label: 'All Users', to: '/super-admin/users', icon: <Users className="w-4 h-4" /> },
+        ],
+    },
+    {
+        title: 'Developer',
+        items: [
+            { label: 'API Documentation', to: '/api-doc', icon: <Code2 className="w-4 h-4" /> },
         ],
     },
 ];

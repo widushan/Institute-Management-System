@@ -12,6 +12,7 @@ import { StaffManagementPage } from '@/pages/super-admin/StaffManagementPage';
 import { OversightPage } from '@/pages/super-admin/OversightPage';
 import { AllUsersPage } from '@/pages/super-admin/AllUsersPage';
 import { SuperAdminReportsPage } from '@/pages/super-admin/SuperAdminReportsPage';
+import { ApiDocPage } from '@/pages/super-admin/ApiDocPage';
 import { AdminDashboard } from '@/pages/admin/AdminDashboard';
 import { InstituteStaffListPage } from '@/pages/admin/InstituteStaffListPage';
 import { SubjectsPage } from '@/pages/admin/SubjectsPage';
@@ -51,14 +52,22 @@ function homeRouteForRole(role: UserRole): string {
     return '/login';
 }
 
-const RoleRoute: React.FC<{ roles: UserRole[]; children: React.ReactNode }> = ({ roles, children }) => {
+const RoleRoute: React.FC<{ roles: UserRole[]; bare?: boolean; redirectTo?: string; children: React.ReactNode }> = ({
+    roles,
+    bare = false,
+    redirectTo,
+    children,
+}) => {
     const { user, loading } = useAuth();
     if (loading) return <FullScreenLoader />;
-    if (!user) return <Navigate to="/login" replace />;
+    if (!user) {
+        const loginTarget = redirectTo ? `/login?redirect=${encodeURIComponent(redirectTo)}` : '/login';
+        return <Navigate to={loginTarget} replace />;
+    }
     if (!roles.includes(user.role)) {
         return <Navigate to={homeRouteForRole(user.role)} replace />;
     }
-    return <PortalLayout>{children}</PortalLayout>;
+    return bare ? <>{children}</> : <PortalLayout>{children}</PortalLayout>;
 };
 
 const HomeRedirect: React.FC = () => {
@@ -139,6 +148,14 @@ export const App: React.FC = () => {
                             element={
                                 <RoleRoute roles={['super_admin']}>
                                     <SuperAdminReportsPage />
+                                </RoleRoute>
+                            }
+                        />
+                        <Route
+                            path="/api-doc"
+                            element={
+                                <RoleRoute roles={['super_admin']} bare redirectTo="/api-doc">
+                                    <ApiDocPage />
                                 </RoleRoute>
                             }
                         />

@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\V1\Admin\TeacherController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\PublicSubmissionController;
 use App\Http\Controllers\Api\V1\Student\StudentPortalController;
+use App\Http\Controllers\Api\V1\SuperAdmin\ApiDocController;
 use App\Http\Controllers\Api\V1\SuperAdmin\DashboardController as SuperAdminDashboardController;
 use App\Http\Controllers\Api\V1\SuperAdmin\InstituteController;
 use App\Http\Controllers\Api\V1\SuperAdmin\InstituteStaffController;
@@ -52,6 +53,7 @@ Route::prefix('v1')->group(function () {
         ->group(function () {
             Route::get('/dashboard', [SuperAdminDashboardController::class, 'index']);
             Route::get('/reports/institute-analytics', [SuperAdminDashboardController::class, 'instituteReport']);
+            Route::get('/api-docs', [ApiDocController::class, 'index']);
 
             // Institute Onboarding Submissions
             Route::get('/submissions', [SubmissionController::class, 'index']);
