@@ -192,7 +192,7 @@ export const LoginPage: React.FC = () => {
 
                             <div className="text-center mb-7">
                                 <h2 className="font-serif text-2xl sm:text-[26px] font-bold text-dark-forest">
-                                    Welcome back
+                                    Welcome
                                 </h2>
                                 <p className="text-sm text-dark-muted mt-1">
                                     Sign in to your Instivra management workspace.
