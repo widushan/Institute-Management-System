@@ -4,12 +4,15 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\InstituteSubmission;
+use App\Services\MediaStorageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class PublicSubmissionController extends Controller
 {
     use ApiResponse;
+
+    public function __construct(private readonly MediaStorageService $media) {}
 
     /**
      * Public onboarding endpoint consumed by https://instivra.vercel.app/request-institute
@@ -49,7 +52,13 @@ class PublicSubmissionController extends Controller
 
         $logoPath = null;
         if ($request->hasFile('logo')) {
-            $logoPath = $request->file('logo')->store('submissions/logos', 'public');
+            try {
+                $logoPath = $this->media->storeImage($request->file('logo'), 'submissions/logos');
+            } catch (\Throwable $e) {
+                report($e);
+
+                return $this->error('Could not upload institute logo. Please try again.', 500);
+            }
         }
 
         $submission = InstituteSubmission::create([

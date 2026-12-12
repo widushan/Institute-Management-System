@@ -7,17 +7,19 @@ use App\Http\Controllers\Controller;
 use App\Models\Institute;
 use App\Models\InstituteSubmission;
 use App\Models\User;
+use App\Services\MediaStorageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class InstituteController extends Controller
 {
     use ApiResponse;
+
+    public function __construct(private readonly MediaStorageService $media) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -92,19 +94,26 @@ class InstituteController extends Controller
             'admin_phone' => ['nullable', 'string', 'max:40'],
         ]);
 
-        $result = DB::transaction(function () use ($request, $validated) {
-            $logoPath = null;
-            if ($request->hasFile('logo')) {
-                $logoPath = $request->file('logo')->store('institutes/logos', 'public');
-            } elseif (! empty($validated['submission_id'])) {
-                $submission = InstituteSubmission::find($validated['submission_id']);
-                if ($submission && $submission->logo_path && Storage::disk('public')->exists($submission->logo_path)) {
-                    $ext = pathinfo($submission->logo_path, PATHINFO_EXTENSION);
-                    $newPath = 'institutes/logos/' . Str::uuid() . ($ext ? ".{$ext}" : '');
-                    Storage::disk('public')->copy($submission->logo_path, $newPath);
-                    $logoPath = $newPath;
-                }
+        $logoPath = null;
+        $uploadedNewLogo = false;
+        if ($request->hasFile('logo')) {
+            try {
+                $logoPath = $this->media->storeImage($request->file('logo'), 'institutes/logos');
+                $uploadedNewLogo = true;
+            } catch (\Throwable $e) {
+                report($e);
+
+                return $this->error('Could not upload institute logo. Please try again.', 500);
             }
+        } elseif (! empty($validated['submission_id'])) {
+            $submission = InstituteSubmission::find($validated['submission_id']);
+            if ($submission && $submission->logo_path) {
+                $logoPath = $this->media->copyOrReuse($submission->logo_path, 'institutes/logos');
+            }
+        }
+
+        try {
+            $result = DB::transaction(function () use ($request, $validated, $logoPath) {
 
             $baseSlug = Str::slug($validated['name']);
             $slug = $baseSlug ?: 'institute';
@@ -161,7 +170,15 @@ class InstituteController extends Controller
                 'institute' => $institute->loadCount(['admins', 'adminAssistants', 'teachers', 'students', 'schoolClasses']),
                 'primary_admin' => $primaryAdmin,
             ];
-        });
+            });
+        } catch (\Throwable $e) {
+            if ($uploadedNewLogo && $logoPath) {
+                $this->media->delete($logoPath);
+            }
+            report($e);
+
+            return $this->error('Failed to register institute. Please try again.', 500);
+        }
 
         return $this->created($result, 'Institute registered successfully.');
     }
@@ -238,12 +255,23 @@ class InstituteController extends Controller
             'logo' => ['nullable', 'file', 'mimes:png,jpg,jpeg,svg,webp', 'max:5120'],
         ]);
 
+        $oldLogoPath = $institute->logo_path;
         if ($request->hasFile('logo')) {
-            $validated['logo_path'] = $request->file('logo')->store('institutes/logos', 'public');
+            try {
+                $validated['logo_path'] = $this->media->storeImage($request->file('logo'), 'institutes/logos');
+            } catch (\Throwable $e) {
+                report($e);
+
+                return $this->error('Could not upload institute logo. Please try again.', 500);
+            }
         }
         unset($validated['logo']);
 
         $institute->update($validated);
+
+        if ($oldLogoPath && isset($validated['logo_path']) && $oldLogoPath !== $validated['logo_path']) {
+            $this->media->delete($oldLogoPath);
+        }
 
         return $this->success($institute->fresh()->loadCount(['admins', 'adminAssistants', 'teachers', 'students', 'schoolClasses']), 'Institute updated successfully.');
     }

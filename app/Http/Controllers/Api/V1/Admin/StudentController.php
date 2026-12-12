@@ -7,16 +7,18 @@ use App\Http\Controllers\Controller;
 use App\Models\Student;
 use App\Models\StudentClassEnrollment;
 use App\Models\User;
+use App\Services\MediaStorageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class StudentController extends Controller
 {
     use ApiResponse;
+
+    public function __construct(private readonly MediaStorageService $media) {}
 
     /**
      * Maximum allowed student avatar size in kilobytes (1 MB = 1024 KB).
@@ -168,7 +170,7 @@ class StudentController extends Controller
         $avatarPath = null;
         if ($request->hasFile('avatar')) {
             try {
-                $avatarPath = $request->file('avatar')->store("students/avatars/{$instituteId}", 'public');
+                $avatarPath = $this->media->storeImage($request->file('avatar'), "students/avatars/{$instituteId}");
             } catch (\Throwable $e) {
                 report($e);
                 return $this->error('Could not store avatar image safely. Please try again.', 500);
@@ -220,8 +222,8 @@ class StudentController extends Controller
                 return $student;
             });
         } catch (\Throwable $e) {
-            if ($avatarPath && Storage::disk('public')->exists($avatarPath)) {
-                Storage::disk('public')->delete($avatarPath);
+            if ($avatarPath) {
+                $this->media->delete($avatarPath);
             }
             report($e);
             return $this->error('Failed to register student. Please try again.', 500);
@@ -314,7 +316,7 @@ class StudentController extends Controller
 
         if ($request->hasFile('avatar')) {
             try {
-                $newAvatarPath = $request->file('avatar')->store("students/avatars/{$instituteId}", 'public');
+                $newAvatarPath = $this->media->storeImage($request->file('avatar'), "students/avatars/{$instituteId}");
             } catch (\Throwable $e) {
                 report($e);
                 return $this->error('Could not store avatar image safely. Please try again.', 500);
@@ -367,9 +369,9 @@ class StudentController extends Controller
             }
         });
 
-        // Clean up replaced/removed old avatar to avoid disk bloat
-        if ($oldAvatar && $oldAvatar !== $newAvatarPath && Storage::disk('public')->exists($oldAvatar)) {
-            Storage::disk('public')->delete($oldAvatar);
+        // Clean up replaced/removed old avatar to avoid disk/CDN bloat
+        if ($oldAvatar && $oldAvatar !== $newAvatarPath) {
+            $this->media->delete($oldAvatar);
         }
 
         return $this->success(
@@ -399,8 +401,8 @@ class StudentController extends Controller
             }
         });
 
-        if ($avatarPath && Storage::disk('public')->exists($avatarPath)) {
-            Storage::disk('public')->delete($avatarPath);
+        if ($avatarPath) {
+            $this->media->delete($avatarPath);
         }
 
         return $this->success(null, 'Student deleted.');
